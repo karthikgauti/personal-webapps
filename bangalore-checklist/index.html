@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#1a3c5e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BLR Move">
+<link rel="manifest" href="manifest.json">
+<title>Bangalore Move Checklist</title>
+<style>
+:root {
+  --navy: #1a3c5e;
+  --blue: #2e6da4;
+  --orange: #e8501a;
+  --bg: #f0f4f8;
+  --white: #ffffff;
+  --text: #1a1a2e;
+  --muted: #6b7280;
+  --light-blue: #eaf1fb;
+  --done-green: #16a34a;
+  --radius: 14px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding: 0 0 100px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── STICKY HEADER ── */
+.sticky-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: linear-gradient(135deg, var(--navy) 0%, var(--blue) 100%);
+  padding: 20px 20px 16px;
+  color: white;
+  box-shadow: 0 2px 16px rgba(0,0,0,0.2);
+}
+
+.header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+
+.app-title { font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
+.app-sub { font-size: 12px; opacity: 0.7; margin-top: 2px; }
+
+.header-actions { display: flex; gap: 8px; }
+
+.icon-btn {
+  background: rgba(255,255,255,0.15);
+  border: none;
+  border-radius: 10px;
+  width: 40px; height: 40px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  font-size: 17px;
+  color: white;
+  transition: background 0.15s;
+}
+.icon-btn:hover, .icon-btn:active { background: rgba(255,255,255,0.25); }
+
+.progress-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.progress-track {
+  flex: 1;
+  height: 8px;
+  background: rgba(255,255,255,0.2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: #f4a460;
+  border-radius: 999px;
+  transition: width 0.4s ease;
+  width: 0%;
+}
+.progress-label { font-size: 13px; opacity: 0.85; white-space: nowrap; }
+
+/* ── CONTENT ── */
+.content { padding: 16px; max-width: 680px; margin: 0 auto; }
+
+/* ── DONE BANNER ── */
+.done-banner {
+  display: none;
+  background: linear-gradient(135deg, #15803d, #16a34a);
+  color: white;
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 16px;
+  margin-bottom: 16px;
+}
+.done-banner.show { display: block; }
+
+/* ── SECTION CARD ── */
+.section {
+  background: var(--white);
+  border-radius: var(--radius);
+  margin-bottom: 12px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.07), 0 0 0 1px rgba(0,0,0,0.04);
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  cursor: pointer;
+  user-select: none;
+  border-bottom: 1px solid #f0f4f8;
+  transition: background 0.1s;
+}
+.section-head:active { background: #f8fafc; }
+
+.section-left { display: flex; align-items: center; gap: 10px; }
+.section-icon { font-size: 20px; }
+.section-name { font-size: 15px; font-weight: 700; color: var(--navy); }
+
+.section-right { display: flex; align-items: center; gap: 8px; }
+.section-badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f0f4f8;
+  color: var(--muted);
+  transition: all 0.2s;
+}
+.section-badge.complete { background: #dcfce7; color: var(--done-green); }
+.chevron { font-size: 10px; color: #ccc; transition: transform 0.2s; }
+.section.open .chevron { transform: rotate(180deg); }
+
+.section-body { display: none; }
+.section.open .section-body { display: block; }
+
+/* ── SUBHEADING ── */
+.subhead {
+  padding: 12px 16px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--blue);
+}
+
+/* ── NOTE ── */
+.note {
+  margin: 6px 12px 6px;
+  background: #fffbea;
+  border-left: 3px solid var(--orange);
+  padding: 9px 12px;
+  border-radius: 0 8px 8px 0;
+  font-size: 13px;
+  color: #78716c;
+  line-height: 1.5;
+  font-style: italic;
+}
+
+/* ── ITEM ── */
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 16px;
+  cursor: pointer;
+  transition: background 0.1s;
+  border-top: 1px solid #f8fafc;
+}
+.item:first-child { border-top: none; }
+.item:active { background: #f8fafc; }
+
+.checkbox {
+  width: 22px; height: 22px;
+  border: 2px solid #d1d5db;
+  border-radius: 6px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+  background: white;
+  position: relative;
+}
+.item.done .checkbox {
+  background: var(--blue);
+  border-color: var(--blue);
+}
+.item.done .checkbox::after {
+  content: '';
+  position: absolute;
+  width: 6px; height: 10px;
+  border: 2.5px solid white;
+  border-top: none; border-left: none;
+  transform: rotate(45deg) translate(-1px, -1px);
+}
+
+.item-content { flex: 1; min-width: 0; }
+.item-text {
+  font-size: 14.5px;
+  line-height: 1.4;
+  color: var(--text);
+  transition: color 0.15s;
+}
+.item-sub {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-top: 2px;
+  line-height: 1.4;
+}
+.item.done .item-text {
+  color: #9ca3af;
+  text-decoration: line-through;
+  text-decoration-color: #d1d5db;
+}
+.item.done .item-sub { color: #d1d5db; }
+
+/* ── BOTTOM NAV ── */
+.bottom-nav {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: white;
+  border-top: 1px solid #e5e7eb;
+  padding: 10px 20px calc(env(safe-area-inset-bottom, 0px) + 10px);
+  display: flex;
+  gap: 12px;
+  z-index: 100;
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.btn {
+  flex: 1;
+  padding: 12px;
+  border-radius: 10px;
+  border: none;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.btn-primary {
+  background: var(--navy);
+  color: white;
+}
+.btn-primary:active { background: #0f2540; }
+.btn-secondary {
+  background: #f0f4f8;
+  color: var(--navy);
+}
+.btn-secondary:active { background: #e0e8f0; }
+
+/* ── MODAL ── */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 200;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+}
+.modal-overlay.open { display: flex; }
+
+.modal {
+  background: white;
+  border-radius: 20px 20px 0 0;
+  padding: 20px 20px calc(env(safe-area-inset-bottom, 0px) + 24px);
+  width: 100%;
+  max-width: 680px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modal-handle {
+  width: 36px; height: 4px;
+  background: #e5e7eb;
+  border-radius: 2px;
+  margin: 0 auto 18px;
+}
+
+.modal-title { font-size: 18px; font-weight: 800; color: var(--navy); margin-bottom: 4px; }
+.modal-sub { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+
+/* QR area */
+#qr-container {
+  display: flex;
+  justify-content: center;
+  margin: 16px 0;
+}
+#qr-container canvas { border-radius: 10px; }
+
+.qr-note {
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+
+.url-box {
+  background: #f8fafc;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 12.5px;
+  color: var(--navy);
+  word-break: break-all;
+  line-height: 1.5;
+  margin-bottom: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.url-box:hover { border-color: var(--blue); }
+
+.copy-feedback {
+  text-align: center;
+  font-size: 13px;
+  color: var(--done-green);
+  font-weight: 600;
+  height: 20px;
+  transition: opacity 0.3s;
+}
+
+.modal-steps { margin-bottom: 16px; }
+.step {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 14px;
+  align-items: flex-start;
+}
+.step-num {
+  width: 28px; height: 28px;
+  background: var(--navy);
+  color: white;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700;
+  flex-shrink: 0;
+}
+.step-text { font-size: 14px; line-height: 1.5; color: var(--text); padding-top: 4px; }
+.step-text strong { color: var(--navy); }
+
+.netlify-badge {
+  background: linear-gradient(135deg, #00ad9f, #00c7b7);
+  color: white;
+  padding: 14px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+.netlify-badge strong { font-size: 14px; display: block; margin-bottom: 3px; }
+
+.close-btn {
+  width: 100%;
+  padding: 14px;
+  background: #f0f4f8;
+  border: none;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--navy);
+  cursor: pointer;
+  margin-top: 8px;
+}
+</style>
+</head>
+<body>
+
+<!-- STICKY HEADER -->
+<div class="sticky-header">
+  <div class="header-row">
+    <div>
+      <div class="app-title">🏙️ Bangalore Move</div>
+      <div class="app-sub">HSR Layout • Feb 2026</div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="openSyncModal()" title="Sync / Open on phone">📱</button>
+      <button class="icon-btn" onclick="openResetModal()" title="Reset">↺</button>
+    </div>
+  </div>
+  <div class="progress-row">
+    <div class="progress-track">
+      <div class="progress-fill" id="prog-fill"></div>
+    </div>
+    <div class="progress-label" id="prog-label">0 / 0</div>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="content">
+  <div class="done-banner" id="done-banner">🎉 You're all set for Bangalore! Good luck! 🌟</div>
+  <div id="list-root"></div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="btn btn-secondary" onclick="expandAll()">Expand all</button>
+  <button class="btn btn-primary" onclick="openSyncModal()">📱 Open on phone</button>
+</div>
+
+<!-- SYNC MODAL -->
+<div class="modal-overlay" id="sync-modal" onclick="closeSyncModal(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Open on your phone</div>
+    <div class="modal-sub">Your current progress is encoded in the link.</div>
+
+    <div id="qr-container"><canvas id="qr-canvas"></canvas></div>
+    <div class="qr-note">Scan this QR code with your phone camera<br>to open the checklist with your progress.</div>
+
+    <div class="url-box" id="url-display" onclick="copyUrl()">Tap to copy link</div>
+    <div class="copy-feedback" id="copy-feedback"></div>
+
+    <div style="margin-top:20px">
+      <div class="modal-title" style="font-size:15px; margin-bottom:12px;">First time? Host it free in 30 sec ↓</div>
+      <div class="netlify-badge">
+        <strong>🟢 Netlify Drop — no account needed</strong>
+        Drag your <code>bangalore-checklist-app</code> folder onto netlify.com/drop → get a free public URL for any device.
+      </div>
+      <div class="modal-steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-text">Go to <strong>netlify.com/drop</strong> on your laptop browser</div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-text">Drag the <strong>bangalore-checklist-app</strong> folder onto the page</div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-text">You'll get a URL like <strong>random-name.netlify.app</strong> — open it on your phone!</div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-text">Tap "Open on phone" again to get a QR code of your current progress</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="close-btn" onclick="closeSyncModal()">Close</button>
+  </div>
+</div>
+
+<!-- RESET MODAL -->
+<div class="modal-overlay" id="reset-modal" onclick="closeResetModal(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Reset all checkboxes?</div>
+    <div class="modal-sub" style="margin-bottom:24px">This will clear all your progress. This can't be undone.</div>
+    <button class="btn btn-primary" style="background:#dc2626; width:100%; margin-bottom:10px;" onclick="confirmReset()">Yes, reset everything</button>
+    <button class="close-btn" onclick="closeResetModal()">Cancel</button>
+  </div>
+</div>
+
+<!-- QR CODE LIBRARY -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<script>
+// ── DATA ────────────────────────────────────────────────────
+const SECTIONS = [
+  {
+    id:"s1", icon:"1️⃣", title:"Tonight — Pack Before You Sleep",
+    items:[
+      {t:"sub", text:"Documents & Money — MOST IMPORTANT"},
+      {id:"s1_1", text:"Aadhar card", sub:"Original + 2 photocopies (PG will ask for this)"},
+      {id:"s1_2", text:"PAN card"},
+      {id:"s1_3", text:"2–4 passport-size photos", sub:"For PG agreements and SIM card"},
+      {id:"s1_4", text:"Cash — ₹5,000–10,000", sub:"For lodge, food, and autos in the first few days"},
+      {id:"s1_5", text:"Debit card + credit card"},
+      {id:"s1_6", text:"Phone + charger"},
+      {id:"s1_7", text:"Regular medications (if any)"},
+      {id:"s1_8", text:"Health insurance card / documents"},
+      {t:"sub", text:"Clothes for 1–2 Weeks"},
+      {t:"note", text:"Bangalore is warm (25–30°C) but evenings can be cool. Light cottons work best!"},
+      {id:"s1_9", text:"Cotton t-shirts / tops — 6–8", sub:"Light and breathable"},
+      {id:"s1_10", text:"Smart-casual shirts or kurtas — 2–3"},
+      {id:"s1_11", text:"Jeans or trousers — 2–3 pairs"},
+      {id:"s1_12", text:"Shorts or casual pants — 2 pairs"},
+      {id:"s1_13", text:"Track pants / pyjamas — 2", sub:"Comfortable for nights in lodge / PG"},
+      {id:"s1_14", text:"Light hoodie or jacket — 1", sub:"Evenings in Bangalore can surprise you"},
+      {id:"s1_15", text:"Underwear — 10–12 pairs"},
+      {id:"s1_16", text:"Socks — 6–8 pairs"},
+      {id:"s1_17", text:"Comfortable walking shoes", sub:"You'll be exploring HSR Layout on foot"},
+      {id:"s1_18", text:"Flip-flops / slippers", sub:"Essential for PG bathrooms"},
+      {t:"sub", text:"Electronics & Work Gear"},
+      {id:"s1_19", text:"Laptop"},
+      {id:"s1_20", text:"Laptop charger"},
+      {id:"s1_21", text:"Mouse"},
+      {id:"s1_22", text:"Headphones / earphones", sub:"Essential for coworking spaces"},
+      {id:"s1_23", text:"Power bank (fully charged)"},
+      {id:"s1_24", text:"USB hub (if you use one)"},
+      {id:"s1_25", text:"Extension cord / multi-plug adapter", sub:"PG rooms often have 1–2 sockets — lifesaver!"},
+      {id:"s1_26", text:"Laptop bag or sturdy backpack"},
+      {t:"sub", text:"Toiletries"},
+      {id:"s1_27", text:"Toothbrush + toothpaste"},
+      {id:"s1_28", text:"Face wash"},
+      {id:"s1_29", text:"Shampoo (travel size)"},
+      {id:"s1_30", text:"Deodorant"},
+      {id:"s1_31", text:"Razor / shaving kit (if needed)"},
+      {id:"s1_32", text:"Towel — 1–2", sub:"Lodge towels are often thin"},
+      {id:"s1_33", text:"Moisturizer / sunscreen", sub:"Bangalore sun is stronger than it looks"},
+      {t:"sub", text:"Miscellaneous"},
+      {id:"s1_34", text:"Reusable water bottle"},
+      {id:"s1_35", text:"Small padlock", sub:"Some PG rooms have a latch but no lock"},
+      {id:"s1_36", text:"Notebook + pen"},
+      {id:"s1_37", text:"Snacks for the bus journey"},
+      {id:"s1_38", text:"Bag locked and zipped ✓"},
+    ]
+  },
+  {
+    id:"s2", icon:"2️⃣", title:"Day 1–2 — Lodge Stay Tasks",
+    items:[
+      {t:"note", text:"You just arrived. Don't try to do everything. Rest first, then tackle this list."},
+      {id:"s2_1", text:"Check in to lodge, get key and settle in"},
+      {id:"s2_2", text:"Charge all devices"},
+      {id:"s2_3", text:"Get a Bangalore SIM card", sub:"Airtel or Jio. Need Aadhar for this."},
+      {id:"s2_4", text:"Download key apps", sub:"Google Maps, Rapido, Ola/Uber, Zomato/Swiggy, Namma Metro"},
+      {id:"s2_5", text:"Eat a proper meal — find a darshini nearby"},
+      {id:"s2_6", text:"Shortlist 4–6 PGs in HSR Layout", sub:"Use NoBroker, NestAway, or Facebook groups"},
+      {id:"s2_7", text:"Write down PG addresses, numbers, timings"},
+      {id:"s2_8", text:"Sleep well! 😴"},
+    ]
+  },
+  {
+    id:"s3", icon:"3️⃣", title:"PG Hunting Checklist",
+    items:[
+      {t:"note", text:"Visit at least 3 PGs before deciding. Never pay a full deposit without seeing the room."},
+      {t:"sub", text:"Call Ahead"},
+      {id:"s3_1", text:"Confirm availability and rent"},
+      {id:"s3_2", text:"Ask if they allow working professionals"},
+      {id:"s3_3", text:"Ask what's included in rent", sub:"WiFi, meals, electricity, water, housekeeping"},
+      {t:"sub", text:"Ask at Each PG"},
+      {id:"s3_4", text:"Security deposit — how many months? Refundable?"},
+      {id:"s3_5", text:"Notice period to vacate"},
+      {id:"s3_6", text:"WiFi speed — ask for a speed test!", sub:"Min 20 Mbps for remote work"},
+      {id:"s3_7", text:"Power backup — UPS or generator?"},
+      {id:"s3_8", text:"AC room or fan only?"},
+      {id:"s3_9", text:"Attached bathroom or shared?"},
+      {id:"s3_10", text:"Laundry / washing machine?"},
+      {id:"s3_11", text:"Kitchen access / cooking allowed?"},
+      {id:"s3_12", text:"Visitors / guests policy"},
+      {id:"s3_13", text:"Nearest bus stop / metro / auto stand"},
+      {id:"s3_14", text:"Distance to coworking space"},
+      {t:"sub", text:"Inspect the Room"},
+      {id:"s3_15", text:"Room is clean — no damp or bad smell"},
+      {id:"s3_16", text:"Enough plug points for work setup"},
+      {id:"s3_17", text:"Mobile signal inside the room", sub:"Go to a corner and check"},
+      {id:"s3_18", text:"Noise levels — near main road?"},
+      {id:"s3_19", text:"Natural light and ventilation"},
+      {id:"s3_20", text:"Door lock and building security OK"},
+      {id:"s3_21", text:"Water supply — 24/7 or scheduled?"},
+    ]
+  },
+  {
+    id:"s4", icon:"🧠", title:"ADHD Assessment — Nearby",
+    items:[
+      {t:"note", text:"Book with a psychiatrist or neuropsychologist. Say: 'I'd like an adult ADHD evaluation.'"},
+      {t:"sub", text:"Best Options Near HSR Layout"},
+      {id:"s4_1", text:"NIMHANS — Hosur Road (~8 km)", sub:"India's top neuropsychiatry institute. Mon–Sat OPD. Call: 080-46110007"},
+      {id:"s4_2", text:"Cadabams Hospitals", sub:"Specialises in adult ADHD. Book at cadabams.com"},
+      {id:"s4_3", text:"Apollo Spectra — Koramangala (very close)", sub:"apollospectra.com — ask for psychiatry / neuropsychology"},
+      {id:"s4_4", text:"Manipal Hospital — Old Airport Road (~10 km)", sub:"Full neuropsychology dept. Call to book outpatient."},
+      {id:"s4_5", text:"Fortis Hospital — Bannerghatta Rd (~6 km)", sub:"Book via Practo or directly."},
+      {t:"sub", text:"Steps"},
+      {id:"s4_6", text:"Search 'ADHD assessment adult Bangalore' on Practo.com"},
+      {id:"s4_7", text:"Book appointment — say 'adult ADHD evaluation'"},
+      {id:"s4_8", text:"Bring Aadhar + any previous medical records"},
+      {id:"s4_9", text:"Ask for a written assessment report"},
+    ]
+  },
+  {
+    id:"s5", icon:"💼", title:"Coworking Spaces in HSR Layout",
+    items:[
+      {t:"sub", text:"Spaces to Check"},
+      {id:"s5_1", text:"Bhive Workspace — HSR Layout", sub:"bhiveworkspace.com — popular, affordable day passes"},
+      {id:"s5_2", text:"BHIVE Atlas — HSR Sector 7", sub:"Most recommended in HSR specifically"},
+      {id:"s5_3", text:"91springboard — HSR / Koramangala", sub:"91springboard.com — good community"},
+      {id:"s5_4", text:"IndiQube — HSR Layout", sub:"Professional, enterprise-friendly"},
+      {id:"s5_5", text:"WeWork — Galaxy / Prestige", sub:"Premium, multiple Bangalore locations"},
+      {t:"sub", text:"What to Compare"},
+      {id:"s5_6", text:"Day pass vs monthly plan price"},
+      {id:"s5_7", text:"WiFi speed and reliability"},
+      {id:"s5_8", text:"24-hour access?"},
+      {id:"s5_9", text:"Quiet / focus zones?"},
+      {id:"s5_10", text:"Meeting rooms — included or extra?"},
+      {id:"s5_11", text:"Café / food on premises?"},
+      {id:"s5_12", text:"Locker for laptop?"},
+    ]
+  },
+  {
+    id:"s6", icon:"✅", title:"First Week — After Moving In",
+    items:[
+      {id:"s6_1", text:"Sign PG rental agreement — read before signing!"},
+      {id:"s6_2", text:"Pay deposit and GET A WRITTEN RECEIPT"},
+      {id:"s6_3", text:"Set up work area — extension cord, laptop, mouse"},
+      {id:"s6_4", text:"Find nearest grocery store", sub:"D-Mart, Namdhari's, or local market in HSR"},
+      {id:"s6_5", text:"Find daily meals spot", sub:"Hotel / mess / tiffin service near HSR"},
+      {id:"s6_6", text:"Download BMTC app + Namma Metro app"},
+      {id:"s6_7", text:"Trial run to coworking space — time the commute"},
+      {id:"s6_8", text:"Book ADHD assessment appointment"},
+      {id:"s6_9", text:"Register address with police", sub:"PG owner usually handles this — ask them"},
+      {id:"s6_10", text:"Open bank account if needed", sub:"HDFC, Kotak, ICICI all have branches in HSR"},
+      {id:"s6_11", text:"Explore HSR Layout on a walk", sub:"27th Main, BDA Complex, Sector 6"},
+    ]
+  }
+];
+
+// ── STATE ───────────────────────────────────────────────────
+const LS_KEY = "blr_v2";
+let state = {};
+
+function loadState() {
+  // Priority: URL hash → localStorage
+  const hash = location.hash.slice(1);
+  if (hash) {
+    try {
+      const decoded = JSON.parse(atob(hash));
+      state = decoded;
+      saveToLS();
+      // Clean URL after loading
+      history.replaceState(null, '', location.pathname);
+      return;
+    } catch(e) {}
+  }
+  try {
+    state = JSON.parse(localStorage.getItem(LS_KEY)) || {};
+  } catch(e) { state = {}; }
+}
+
+function saveToLS() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e) {}
+}
+
+function getStateUrl() {
+  const encoded = btoa(JSON.stringify(state));
+  return location.origin + location.pathname + '#' + encoded;
+}
+
+// ── RENDER ──────────────────────────────────────────────────
+function render() {
+  const root = document.getElementById('list-root');
+  root.innerHTML = '';
+
+  SECTIONS.forEach(sec => {
+    const checkable = sec.items.filter(i => i.id);
+    const done = checkable.filter(i => state[i.id]).length;
+    const allDone = done === checkable.length;
+
+    const div = document.createElement('div');
+    div.className = 'section open';
+    div.id = sec.id;
+
+    div.innerHTML = `
+      <div class="section-head" onclick="toggleSection('${sec.id}')">
+        <div class="section-left">
+          <span class="section-icon">${sec.icon}</span>
+          <span class="section-name">${sec.title}</span>
+        </div>
+        <div class="section-right">
+          <span class="section-badge${allDone ? ' complete' : ''}">${allDone ? '✓ Done' : `${done}/${checkable.length}`}</span>
+          <span class="chevron">▲</span>
+        </div>
+      </div>
+      <div class="section-body" id="body-${sec.id}"></div>`;
+
+    root.appendChild(div);
+    const body = document.getElementById('body-' + sec.id);
+
+    sec.items.forEach(item => {
+      if (item.t === 'sub') {
+        const el = document.createElement('div');
+        el.className = 'subhead';
+        el.textContent = item.text;
+        body.appendChild(el);
+      } else if (item.t === 'note') {
+        const el = document.createElement('div');
+        el.className = 'note';
+        el.textContent = item.text;
+        body.appendChild(el);
+      } else {
+        const el = document.createElement('div');
+        el.className = 'item' + (state[item.id] ? ' done' : '');
+        el.innerHTML = `
+          <div class="checkbox"></div>
+          <div class="item-content">
+            <div class="item-text">${item.text}</div>
+            ${item.sub ? `<div class="item-sub">${item.sub}</div>` : ''}
+          </div>`;
+        el.onclick = () => toggle(item.id, el, sec.id);
+        body.appendChild(el);
+      }
+    });
+  });
+
+  updateProgress();
+}
+
+function toggle(id, el, secId) {
+  state[id] = !state[id];
+  el.classList.toggle('done', state[id]);
+  saveToLS();
+  updateProgress();
+  updateSectionBadge(secId);
+}
+
+function updateSectionBadge(secId) {
+  const sec = SECTIONS.find(s => s.id === secId);
+  if (!sec) return;
+  const checkable = sec.items.filter(i => i.id);
+  const done = checkable.filter(i => state[i.id]).length;
+  const allDone = done === checkable.length;
+  const badge = document.querySelector(`#${secId} .section-badge`);
+  if (badge) {
+    badge.textContent = allDone ? '✓ Done' : `${done}/${checkable.length}`;
+    badge.classList.toggle('complete', allDone);
+  }
+}
+
+function updateProgress() {
+  const all = SECTIONS.flatMap(s => s.items.filter(i => i.id));
+  const total = all.length;
+  const done = all.filter(i => state[i.id]).length;
+  const pct = total ? Math.round(done / total * 100) : 0;
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-label').textContent = `${done} / ${total}`;
+  const banner = document.getElementById('done-banner');
+  banner.classList.toggle('show', done === total && total > 0);
+}
+
+function toggleSection(id) {
+  document.getElementById(id).classList.toggle('open');
+}
+
+function expandAll() {
+  document.querySelectorAll('.section').forEach(s => s.classList.add('open'));
+}
+
+// ── SYNC MODAL ──────────────────────────────────────────────
+let qrGenerated = false;
+
+function openSyncModal() {
+  document.getElementById('sync-modal').classList.add('open');
+  const url = getStateUrl();
+  document.getElementById('url-display').textContent = url;
+  document.getElementById('copy-feedback').textContent = '';
+
+  // Generate QR
+  if (!qrGenerated) {
+    try {
+      new QRCode(document.getElementById('qr-canvas'), {
+        text: url,
+        width: 180,
+        height: 180,
+        colorDark: "#1a3c5e",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M,
+      });
+      qrGenerated = true;
+    } catch(e) {
+      document.getElementById('qr-container').innerHTML = '<div style="color:#999;font-size:13px;text-align:center">QR generation requires internet connection</div>';
+    }
+  } else {
+    // Regenerate with fresh URL
+    const canvas = document.getElementById('qr-canvas');
+    canvas.innerHTML = '';
+    qrGenerated = false;
+    openSyncModal();
+  }
+}
+
+function closeSyncModal(e) {
+  if (!e || e.target === document.getElementById('sync-modal') || e.type === 'click') {
+    document.getElementById('sync-modal').classList.remove('open');
+  }
+}
+
+function copyUrl() {
+  const url = getStateUrl();
+  navigator.clipboard.writeText(url).then(() => {
+    const fb = document.getElementById('copy-feedback');
+    fb.textContent = '✓ Link copied! Open it on your phone.';
+    setTimeout(() => fb.textContent = '', 3000);
+  }).catch(() => {
+    // Fallback: select text
+    const el = document.getElementById('url-display');
+    const range = document.createRange();
+    range.selectNode(el);
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+  });
+}
+
+// ── RESET MODAL ─────────────────────────────────────────────
+function openResetModal() {
+  document.getElementById('reset-modal').classList.add('open');
+}
+
+function closeResetModal(e) {
+  if (!e || e.target === document.getElementById('reset-modal') || e.type === 'click') {
+    document.getElementById('reset-modal').classList.remove('open');
+  }
+}
+
+function confirmReset() {
+  state = {};
+  saveToLS();
+  closeResetModal();
+  render();
+}
+
+// ── INIT ────────────────────────────────────────────────────
+loadState();
+render();
+
+// Register service worker for offline use
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
